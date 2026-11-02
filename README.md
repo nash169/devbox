@@ -1,6 +1,6 @@
 # Code Sandbox
 
-Code Sandbox builds and runs a disposable Docker development container with optional tools such as CUDA, uv, opencode, Claude Code, Codex, Pi, Neovim, and LaTeX.
+Code Sandbox builds and runs a disposable Docker development container with optional tools such as CUDA, uv, opencode, Claude Code, Codex, Pi, Neovim, Emacs, and LaTeX.
 
 ## Requirements
 
@@ -70,6 +70,7 @@ On first run for a new image, you can choose any combination of:
 - `codex`: OpenAI Codex CLI
 - `pi`: pi.dev coding agent harness
 - `neovim`: Neovim plus common plugin/runtime dependencies
+- `emacs`: Emacs editor (terminal build, `emacs-nox`)
 - `latex`: full LaTeX installation
 
 If you select CUDA, you can specify the release version by setting the env var `CUDA_TAG` in `~/.config/code-sandbox/.env` before building.
@@ -122,13 +123,33 @@ If a value is empty, Docker creates or reuses the default named volume from the 
 - `~/.local/state/nvim`
 - `~/.cache/nvim`
 
+### emacs
+
+- `~/.config/emacs`
+
 ### latex
 
 - `~/.config/latexmk`
+- `~/.local/share/latex`
 
 Set `LATEXMK_CONFIG=./config/latexmk` to mount a host directory containing
 `latexmkrc`. Relative host paths are resolved from the directory where
 `sandbox` is run.
+
+### fonts
+
+- `~/.local/share/fonts`
+
+Mounted for every image, regardless of the tools installed.
+Set `FONTS` to a host directory of `.ttf`/`.otf` files to make them available to LuaLaTeX (`fontspec`) and other fontconfig-aware tools.
+
+### zotero
+
+- `~/Zotero` (read-only)
+
+Mounted for every image when the Zotero data directory exists on the host.
+It defaults to `~/Zotero`; set `ZOTERO_HOME` to use a different location.
+Used by the `zotero` skill.
 
 ## LLM Skills
 
@@ -148,6 +169,7 @@ Available skills:
 - `uv-environment`: run Python through the agent-only `.venv-code` uv environment
 - `jupytext-sync`: keep jupytext-paired `.py` scripts and `.ipynb` notebooks in sync
 - `markdown-export`: export the chat as a formatting-faithful Markdown transcript
+- `zotero`: find a paper in the Zotero library and read its PDF
 
 ## Auth Callback Port
 
