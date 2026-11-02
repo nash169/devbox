@@ -1,6 +1,7 @@
 ---
 name: coding-guidelines
 description: Behavioral coding guidelines to reduce common LLM coding mistakes. Use when writing, reviewing, or refactoring code to avoid overcomplication, make surgical changes, surface assumptions, and define verifiable success criteria.
+disable-model-invocation: false
 ---
 
 # Coding Guidelines

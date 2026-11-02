@@ -1,6 +1,7 @@
 ---
 name: uv-environment
 description: Run, test, and install Python code in a uv-managed project using the agent-only `.venv-code` environment, leaving the user's `.venv` untouched. Use when working in a project with `pyproject.toml` and `uv.lock`.
+disable-model-invocation: false
 ---
 
 # How to use UV Environment

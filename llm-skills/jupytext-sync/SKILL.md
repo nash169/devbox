@@ -1,6 +1,7 @@
 ---
 name: jupytext-sync
 description: "Keep jupytext-paired `.py` scripts and `.ipynb` notebooks in sync. Use when editing Python scripts that declare jupytext notebook pairing (`formats: ipynb,py:percent`)."
+disable-model-invocation: false
 ---
 
 # Jupytext Sync

@@ -1,6 +1,7 @@
 ---
 name: markdown-export
 description: Export the current chat as a full Markdown transcription that faithfully preserves formatting (headings, bold, lists, code blocks). Use when the user asks for a Markdown transcript or export of the conversation.
+disable-model-invocation: true
 ---
 
 # Markdown Export
