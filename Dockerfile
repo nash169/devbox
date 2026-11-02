@@ -1,7 +1,7 @@
 ARG UID=1000
 ARG GID=1000
 
-ARG BASE_IMAGE=ubuntu:24.04
+ARG BASE_IMAGE=ubuntu:26.04
 FROM ${BASE_IMAGE}
 
 ARG CUDA_INSTALL=false
@@ -30,6 +30,7 @@ RUN if [ "$LATEX_INSTALL" = "true" ]; then \
       apt install -y --no-install-recommends \
         texlive \
         texlive-latex-extra \
+        texlive-luatex \
         texlive-plain-generic \
         texlive-fonts-recommended \
         texlive-science \
@@ -74,6 +75,15 @@ RUN if [ "$NEOVIM_INSTALL" = "true" ]; then \
       rm /tmp/nvim-linux.tar.gz; \
     fi
 
+ARG EMACS_INSTALL=false
+LABEL emacs=$EMACS_INSTALL
+
+RUN if [ "$EMACS_INSTALL" = "true" ]; then \
+      apt update && \
+      apt install -y --no-install-recommends emacs-nox && \
+      rm -rf /var/lib/apt/lists/*; \
+    fi
+
 ARG OPENCODE_INSTALL=false
 LABEL opencode=$OPENCODE_INSTALL
 ENV OPENCODE_INSTALL=${OPENCODE_INSTALL}
@@ -116,6 +126,8 @@ ENV HOME=/home/ubuntu
 ENV CLAUDE_CONFIG_DIR=/home/ubuntu/.claude
 ENV PATH="/home/ubuntu/.local/bin:${PATH}"
 
+RUN mkdir -p .local/share/fonts
+
 ARG UV_INSTALL=false
 LABEL uv=$UV_INSTALL
 RUN if [ "$UV_INSTALL" = "true" ]; then \
@@ -124,11 +136,15 @@ RUN if [ "$UV_INSTALL" = "true" ]; then \
     fi
 
 RUN if [ "$LATEX_INSTALL" = "true" ]; then \
-      mkdir -p .config/latexmk; \
+      mkdir -p .config/latexmk .local/share/latex; \
     fi
 
 RUN if [ "$NEOVIM_INSTALL" = "true" ]; then \
       mkdir -p .config/nvim .local/share/nvim .local/state/nvim .cache/nvim; \
+    fi
+
+RUN if [ "$EMACS_INSTALL" = "true" ]; then \
+      mkdir -p .config/emacs; \
     fi
 
 RUN if [ "$OPENCODE_INSTALL" = "true" ]; then \
