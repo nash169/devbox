@@ -105,7 +105,7 @@ if ! docker image inspect "${CONTAINER_IMAGE}" >/dev/null 2>&1; then
     exit 1
   fi
 
-  BASE_IMAGE="ubuntu:24.04"
+  BASE_IMAGE="ubuntu:26.04"
 
   BUILD_ARGS=(
     build
@@ -123,6 +123,7 @@ if ! docker image inspect "${CONTAINER_IMAGE}" >/dev/null 2>&1; then
       "codex" "openai llm cli" OFF \
       "pi" "pi.dev coding agent" OFF \
       "neovim" "Neovim editor" OFF \
+      "emacs" "Emacs editor" OFF \
       "latex" "LaTeX" OFF 3>&1 1>&2 2>&3) || { echo "User exit"; exit; }
 
   for CHOICE in $CHOICES; do
@@ -150,6 +151,9 @@ if ! docker image inspect "${CONTAINER_IMAGE}" >/dev/null 2>&1; then
           ;;
       "neovim")
           BUILD_ARGS+=( --build-arg NEOVIM_INSTALL=true )
+          ;;
+      "emacs")
+          BUILD_ARGS+=( --build-arg EMACS_INSTALL=true )
           ;;
       "latex")
           BUILD_ARGS+=( --build-arg LATEX_INSTALL=true )
@@ -197,10 +201,31 @@ RUN_ARGS=(
     -v "${NEOVIM_CACHE:-${NVIM_CACHE:-nvim_cache}}:${CONTAINER_HOME}/.cache/nvim"
   )
 
+[ "$(docker-label "${CONTAINER_IMAGE}" emacs)" = true ] && \
+  RUN_ARGS+=(
+    -v "${EMACS_CONFIG:-emacs_config}:${CONTAINER_HOME}/.config/emacs"
+  )
+
 [ "$(docker-label "${CONTAINER_IMAGE}" latex)" = true ] && \
   RUN_ARGS+=(
     -v "${LATEXMK_CONFIG:-latexmk_config}:${CONTAINER_HOME}/.config/latexmk"
+    -v "${LATEX_SHARE:-latex_share}:${CONTAINER_HOME}/.local/share/latex"
   )
+
+RUN_ARGS+=(
+  -v "${FONTS:-fonts}:${CONTAINER_HOME}/.local/share/fonts"
+)
+
+# Zotero library, read-only (used by the zotero skill)
+ZOTERO_DIR="${ZOTERO_HOME:-${HOME}/Zotero}"
+ZOTERO_DIR="${ZOTERO_DIR/#\~/$HOME}"
+if [[ -d "$ZOTERO_DIR" ]]; then
+  RUN_ARGS+=(
+    -v "$(cd "$ZOTERO_DIR" && pwd -P):${CONTAINER_HOME}/Zotero:ro"
+  )
+elif [[ -n "${ZOTERO_HOME-}" ]]; then
+  echo "Warning: ZOTERO_HOME is not a directory: ${ZOTERO_HOME}" >&2
+fi
 
 HOST=127.0.0.1
 AUTH_PORT=1455
