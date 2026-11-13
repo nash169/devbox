@@ -15,7 +15,7 @@ else
 fi
 
 DOCKERFILE="${DATA_DIR}/Dockerfile"
-SKILLS_DIR="${DATA_DIR}/llm-skills"
+SKILLS_DIR="${DATA_DIR}/aitools/skills"
 
 if [[ -n "${CODE_SANDBOX_CONFIG-}" ]]; then
   CONFIG_FILE="$CODE_SANDBOX_CONFIG"
@@ -217,15 +217,14 @@ RUN_ARGS+=(
 )
 
 # Zotero library, read-only (used by the zotero skill)
-ZOTERO_DIR="${ZOTERO_HOME:-${HOME}/Zotero}"
-ZOTERO_DIR="${ZOTERO_DIR/#\~/$HOME}"
-if [[ -d "$ZOTERO_DIR" ]]; then
-  RUN_ARGS+=(
-    -v "$(cd "$ZOTERO_DIR" && pwd -P):${CONTAINER_HOME}/Zotero:ro"
-  )
-elif [[ -n "${ZOTERO_HOME-}" ]]; then
-  echo "Warning: ZOTERO_HOME is not a directory: ${ZOTERO_HOME}" >&2
-fi
+RUN_ARGS+=(
+  -v "${ZOTERO_HOME:-zotero_home}:${CONTAINER_HOME}/zotero:ro"
+)
+
+# Chat transcripts (used by the chat skill)
+RUN_ARGS+=(
+  -v "${CHATS_DIR:-chats_dir}:${CONTAINER_HOME}/chats"
+)
 
 HOST=127.0.0.1
 AUTH_PORT=1455
