@@ -132,8 +132,8 @@ def main():
     parser.add_argument(
         "--data-dir",
         type=Path,
-        default=Path.home() / "Zotero",
-        help="Zotero data directory (default: ~/Zotero)",
+        default=Path.home() / "zotero",
+        help="Zotero data directory (default: ~/zotero)",
     )
     parser.add_argument("--limit", type=int, default=20, help="maximum results to print (default: 20)")
     args = parser.parse_args()

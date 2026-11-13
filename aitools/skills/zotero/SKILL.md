@@ -6,7 +6,7 @@ disable-model-invocation: false
 
 # Zotero
 
-The user's Zotero library is mounted read-only at `~/Zotero`.
+The user's Zotero library is mounted read-only at `~/zotero`.
 Never write to it, and never open `zotero.sqlite` directly: Zotero locks it while running.
 
 ## Find the paper
