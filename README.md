@@ -20,11 +20,11 @@ This creates:
 
 - `~/.local/bin/sandbox`
 - `~/.local/share/code-sandbox/Dockerfile`
-- `~/.local/share/code-sandbox/llm-skills/`
+- `~/.local/share/code-sandbox/aitools/`
 - `~/.config/code-sandbox/.env`
 
 The installer does not overwrite an existing config file.
-It replaces the installed skills with the ones in `llm-skills/`, so re-run it after editing a skill.
+It replaces the installed skills and prompts with the ones in `aitools/`, so re-run it after editing a skill.
 
 You can override the install locations with:
 
@@ -145,15 +145,23 @@ Set `FONTS` to a host directory of `.ttf`/`.otf` files to make them available to
 
 ### zotero
 
-- `~/Zotero` (read-only)
+- `~/zotero` (read-only)
 
-Mounted for every image when the Zotero data directory exists on the host.
-It defaults to `~/Zotero`; set `ZOTERO_HOME` to use a different location.
+Mounted for every image, regardless of the tools installed.
+Set `ZOTERO_HOME` to the host Zotero data directory (the one containing `zotero.sqlite`).
 Used by the `zotero` skill.
+
+### chats
+
+- `~/chats`
+
+Mounted for every image, regardless of the tools installed.
+Set `CHATS_DIR` to a host directory to keep the transcripts there; otherwise the named volume `chats_dir` is used.
+Used by the `chat` skill.
 
 ## LLM Skills
 
-Each folder in `llm-skills/` containing a `SKILL.md` is mounted read-only into the skills directory of every installed harness:
+Each folder in `aitools/skills/` containing a `SKILL.md` is mounted read-only into the skills directory of every installed harness:
 
 - opencode: `~/.config/opencode/skills/<skill>`
 - claude-code: `~/.claude/skills/<skill>`
@@ -168,8 +176,15 @@ Available skills:
 - `coding-guidelines`: behavioral guidelines for writing, reviewing, and refactoring code
 - `uv-environment`: run Python through the agent-only `.venv-code` uv environment
 - `jupytext-sync`: keep jupytext-paired `.py` scripts and `.ipynb` notebooks in sync
-- `markdown-export`: export the chat as a formatting-faithful Markdown transcript
 - `zotero`: find a paper in the Zotero library and read its PDF
+- `chat`: on `/chat`, save the session as an Org or Markdown transcript in the chats directory
+- `report`: keep `report.tex` in the project root, a LaTeX record of the theory discussed and where it is implemented in the code
+
+## Prompts
+
+`aitools/prompts/` holds prompts to paste into LLM chats outside the sandbox; they are installed with the skills but not mounted.
+
+- `chat-export.md`: export a browser chat (ChatGPT, Claude, Gemini, ...) as an Org or Markdown file with the same structure as the `chat` skill
 
 ## Auth Callback Port
 
