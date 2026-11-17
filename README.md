@@ -1,6 +1,6 @@
-# Code Sandbox
+# Devbox
 
-Code Sandbox builds and runs a disposable Docker development container with optional tools such as CUDA, uv, opencode, Claude Code, Codex, Pi, Neovim, Emacs, and LaTeX.
+Devbox builds and runs a disposable Docker development container with optional tools such as CUDA, uv, opencode, Claude Code, Codex, Pi, Neovim, Emacs, and LaTeX.
 
 ## Requirements
 
@@ -10,7 +10,7 @@ Code Sandbox builds and runs a disposable Docker development container with opti
 
 ## Install
 
-Install the launcher as `sandbox` and copy its bundled files into XDG paths:
+Install the launcher as `devbox` and copy its bundled files into XDG paths:
 
 ```sh
 ./install
@@ -18,28 +18,28 @@ Install the launcher as `sandbox` and copy its bundled files into XDG paths:
 
 This creates:
 
-- `~/.local/bin/sandbox`
-- `~/.local/share/code-sandbox/Dockerfile`
-- `~/.local/share/code-sandbox/aitools/`
-- `~/.config/code-sandbox/.env`
+- `~/.local/bin/devbox`
+- `~/.local/share/devbox/Dockerfile`
+- `~/.local/share/devbox/aitools/`
+- `~/.config/devbox/.env`
 
 The installer does not overwrite an existing config file.
 It replaces the installed skills and prompts with the ones in `aitools/`, so re-run it after editing a skill.
 
 You can override the install locations with:
 
-- `CODE_SANDBOX_BIN_DIR`
-- `CODE_SANDBOX_BIN_NAME`
-- `CODE_SANDBOX_DATA_DIR`
-- `CODE_SANDBOX_CONFIG_DIR`
-- `CODE_SANDBOX_CONFIG`
+- `DEVBOX_BIN_DIR`
+- `DEVBOX_BIN_NAME`
+- `DEVBOX_DATA_DIR`
+- `DEVBOX_CONFIG_DIR`
+- `DEVBOX_CONFIG`
 
 ## Usage
 
 Run the sandbox with one or more project directories:
 
 ```sh
-sandbox <path/to/folder/1> <path/to/folder/2> ...
+devbox <path/to/folder/1> <path/to/folder/2> ...
 ```
 
 The first time you run an image name, the script opens an interactive prompt where you choose which tools to install.
@@ -50,13 +50,13 @@ Use `-i` or `--image` to select a specific image name.
 This is useful if you have multiple sandbox images, such as `my-cpu-sandbox` and `my-gpu-sandbox`.
 
 ```sh
-sandbox -i <image-name> <path/to/folder/1> <path/to/folder/2> ...
+devbox -i <image-name> <path/to/folder/1> <path/to/folder/2> ...
 ```
 
 Show help:
 
 ```sh
-sandbox --help
+devbox --help
 ```
 
 ## Install Choices
@@ -73,14 +73,14 @@ On first run for a new image, you can choose any combination of:
 - `emacs`: Emacs editor (terminal build, `emacs-nox`)
 - `latex`: full LaTeX installation
 
-If you select CUDA, you can specify the release version by setting the env var `CUDA_TAG` in `~/.config/code-sandbox/.env` before building.
+If you select CUDA, you can specify the release version by setting the env var `CUDA_TAG` in `~/.config/devbox/.env` before building.
 The Docker base image is built as `nvidia/cuda:${CUDA_TAG}-devel-ubuntu24.04`.
 
 ## Mount Layout
 
 - The container starts in `/workspace`.
 - `WORKSPACE` from the config file is mounted at `/workspace`.
-- If `WORKSPACE` is empty, the script creates a temporary host directory under `/tmp/code_sandbox_workspace-*` and mounts it at `/workspace`.
+- If `WORKSPACE` is empty, the script creates a temporary host directory under `/tmp/devbox_workspace-*` and mounts it at `/workspace`.
 - Each project path passed on the command line is mounted at `/home/ubuntu/<folder-name>`.
 - Project paths must be directories.
 - Two project paths with the same folder name are rejected to avoid mount collisions.
@@ -134,7 +134,7 @@ If a value is empty, Docker creates or reuses the default named volume from the 
 
 Set `LATEXMK_CONFIG=./config/latexmk` to mount a host directory containing
 `latexmkrc`. Relative host paths are resolved from the directory where
-`sandbox` is run.
+`devbox` is run.
 
 ### fonts
 

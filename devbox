@@ -3,11 +3,11 @@ set -euo pipefail
 
 COMMAND_NAME="$(basename "$0")"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-DEFAULT_DATA_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/code-sandbox"
-DEFAULT_CONFIG_FILE="${XDG_CONFIG_HOME:-${HOME}/.config}/code-sandbox/.env"
+DEFAULT_DATA_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/devbox"
+DEFAULT_CONFIG_FILE="${XDG_CONFIG_HOME:-${HOME}/.config}/devbox/.env"
 
-if [[ -n "${CODE_SANDBOX_DATA_DIR-}" ]]; then
-  DATA_DIR="$CODE_SANDBOX_DATA_DIR"
+if [[ -n "${DEVBOX_DATA_DIR-}" ]]; then
+  DATA_DIR="$DEVBOX_DATA_DIR"
 elif [[ -f "${DEFAULT_DATA_DIR}/Dockerfile" ]]; then
   DATA_DIR="$DEFAULT_DATA_DIR"
 else
@@ -17,8 +17,8 @@ fi
 DOCKERFILE="${DATA_DIR}/Dockerfile"
 SKILLS_DIR="${DATA_DIR}/aitools/skills"
 
-if [[ -n "${CODE_SANDBOX_CONFIG-}" ]]; then
-  CONFIG_FILE="$CODE_SANDBOX_CONFIG"
+if [[ -n "${DEVBOX_CONFIG-}" ]]; then
+  CONFIG_FILE="$DEVBOX_CONFIG"
 elif [[ -f "$DEFAULT_CONFIG_FILE" ]]; then
   CONFIG_FILE="$DEFAULT_CONFIG_FILE"
 else
@@ -52,7 +52,7 @@ add-skills() {
   done
 }
 
-CONTAINER_IMAGE="code-sandbox"
+CONTAINER_IMAGE="devbox"
 
 usage() {
   cat <<EOF
@@ -97,11 +97,11 @@ else
 fi
 
 if ! docker image inspect "${CONTAINER_IMAGE}" >/dev/null 2>&1; then
-  whiptail --title "Code Sandbox" --yesno "Install Code Sandbox?" 8 78 || { echo "User exit"; exit; }
+  whiptail --title "Devbox" --yesno "Install Devbox?" 8 78 || { echo "User exit"; exit; }
 
   if [[ ! -f "$DOCKERFILE" ]]; then
     echo "Error: Dockerfile not found: $DOCKERFILE" >&2
-    echo "Run ./install or set CODE_SANDBOX_DATA_DIR to the installed data directory." >&2
+    echo "Run ./install or set DEVBOX_DATA_DIR to the installed data directory." >&2
     exit 1
   fi
 
@@ -114,7 +114,7 @@ if ! docker image inspect "${CONTAINER_IMAGE}" >/dev/null 2>&1; then
     --build-arg GID=$(id -g)
   )
 
-  CHOICES=$(whiptail --title "Code Sandbox" --checklist \
+  CHOICES=$(whiptail --title "Devbox" --checklist \
       "Choose your tools" 20 49 12 \
       "cuda" "Nvidia CUDA" OFF \
       "uv" "Python virtual environment" OFF \
@@ -177,7 +177,7 @@ RUN_ARGS=(
   run
   --rm
   -it
-  --name "code-sandbox_$(uuidgen | cut -d- -f1)"
+  --name "devbox_$(uuidgen | cut -d- -f1)"
 )
 
 [ "$(docker-label "${CONTAINER_IMAGE}" cuda)" = true ] && \
@@ -268,7 +268,7 @@ fi
 [ "$(docker-label "${CONTAINER_IMAGE}" pi)" = true ] && add-skills "${CONTAINER_HOME}/.pi/agent/skills"
 
 if [[ -z "${WORKSPACE-}" ]]; then
-  WORKSPACE="$(mktemp -d /tmp/code_sandbox_workspace-XXXXXX)" || return 1
+  WORKSPACE="$(mktemp -d /tmp/devbox_workspace-XXXXXX)" || return 1
   chmod 1777 "$WORKSPACE" || return 1
   echo $WORKSPACE
 fi

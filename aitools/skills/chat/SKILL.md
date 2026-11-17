@@ -127,7 +127,7 @@ Never edit a prior turn. If an earlier answer was wrong, correct it in a new tur
 
 The project field links a chat to the project it belongs to, so the `report` skill can find the chats of a project. It holds one project name, not a topic: keep topics in the tags.
 
-- When creating a chat, run `git rev-parse --show-toplevel`. Inside a git repository, set the project to the basename of the root, written exactly (`code-sandbox`, not `code_sandbox`). Outside one, leave it empty.
+- When creating a chat, run `git rev-parse --show-toplevel`. Inside a git repository, set the project to the basename of the root, written exactly (`my-project`, not `my_project`). Outside one, leave it empty.
 - If the user names a project, use that name instead.
 - If the field is empty but the chat turns out to be about one specific project, propose setting it in one line, naming the project; set it only after the user agrees.
 - Leave it empty for chats that belong to no project, such as general theory questions.
@@ -159,7 +159,7 @@ Template:
 ```org
 #+title: Chat 2026-05-27 Wed 14:32
 #+filetags:
-#+project: code-sandbox
+#+project: devbox
 #+created: [2026-05-27 Wed 14:32]
 #+updated: [2026-05-27 Wed 14:32]
 
@@ -174,7 +174,7 @@ Template:
 ```
 
 - `#+title` is the title: no extra title heading. The Summary and the questions are top-level `*` headings, with nothing between them. In a branch, the branch line goes on its own line between the header and `* Summary`, with a blank line on each side.
-- Tags: `#+filetags: :measure_theory:kalman_filter:`. Project: `#+project: code-sandbox`, or `#+project:` with no value when empty. Dates use inactive timestamps `[...]`, so chats never show up in the agenda.
+- Tags: `#+filetags: :measure_theory:kalman_filter:`. Project: `#+project: devbox`, or `#+project:` with no value when empty. Dates use inactive timestamps `[...]`, so chats never show up in the agenda.
 - Write answers in native Org, never in Markdown:
   - bold `*text*`, italic `/text/`, code `~code~`, literal `=text=`
   - lists with `-` or `1.`; a line may start with bold text (`*Bold label*`, no space before it), but never with `* ` (a star and a space start a heading)
@@ -191,7 +191,7 @@ Template:
 ```markdown
 ---
 title: Chat 2026-05-27 Wed 14:32
-project: code-sandbox
+project: devbox
 created: 2026-05-27 14:32
 updated: 2026-05-27 14:32
 tags: []
@@ -214,7 +214,7 @@ tags: []
 ```
 
 - Keep the H1 identical to `title`. The Summary and the questions are H2 headings, with exactly one `---` rule before each question heading. In a branch, the branch line goes on its own line between the H1 and `## Summary`, with a blank line on each side.
-- Tags: `tags: [measure_theory, kalman_filter]`. Project: `project: code-sandbox`, or `project:` with no value when empty.
+- Tags: `tags: [measure_theory, kalman_filter]`. Project: `project: devbox`, or `project:` with no value when empty.
 - Write answers in plain CommonMark/GitHub Markdown, without tool-specific syntax:
   - math (see Math above) as `$...$` inline and `$$...$$` display, with `aligned` inside `$$` for alignment
   - code and diagrams in fenced blocks (```` ```python ````, ```` ```mermaid ````)

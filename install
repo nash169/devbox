@@ -3,15 +3,15 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
-BIN_DIR="${CODE_SANDBOX_BIN_DIR:-${HOME}/.local/bin}"
-BIN_NAME="${CODE_SANDBOX_BIN_NAME:-sandbox}"
-DATA_DIR="${CODE_SANDBOX_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/code-sandbox}"
-CONFIG_DIR="${CODE_SANDBOX_CONFIG_DIR:-${XDG_CONFIG_HOME:-${HOME}/.config}/code-sandbox}"
-CONFIG_FILE="${CODE_SANDBOX_CONFIG:-${CONFIG_DIR}/.env}"
+BIN_DIR="${DEVBOX_BIN_DIR:-${HOME}/.local/bin}"
+BIN_NAME="${DEVBOX_BIN_NAME:-devbox}"
+DATA_DIR="${DEVBOX_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/devbox}"
+CONFIG_DIR="${DEVBOX_CONFIG_DIR:-${XDG_CONFIG_HOME:-${HOME}/.config}/devbox}"
+CONFIG_FILE="${DEVBOX_CONFIG:-${CONFIG_DIR}/.env}"
 
 mkdir -p "$BIN_DIR" "$DATA_DIR" "$(dirname "$CONFIG_FILE")"
 
-install -m 755 "${SCRIPT_DIR}/code-sandbox" "${BIN_DIR}/${BIN_NAME}"
+install -m 755 "${SCRIPT_DIR}/devbox" "${BIN_DIR}/${BIN_NAME}"
 install -m 644 "${SCRIPT_DIR}/Dockerfile" "${DATA_DIR}/Dockerfile"
 rm -rf "${DATA_DIR}/aitools" "${DATA_DIR}/llm-skills"  # llm-skills: location before aitools
 cp -r "${SCRIPT_DIR}/aitools" "${DATA_DIR}/aitools"
