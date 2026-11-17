@@ -6,13 +6,14 @@ disable-model-invocation: false
 
 # Report
 
-`report.tex`, in the project root, is the theory log of the project: the important theoretical discussions and explanations, written up as a coherent technical document, with references to the code where each piece of theory ended up. Git is the code log: do not record code changes for their own sake.
+`report.tex`, in the project root, is the theory log of the project: the important theoretical discussions and explanations, written up as a coherent technical document with dated working-session sections and references to the code where each piece of theory ended up. Git is the code log: do not record code changes for their own sake.
 
 ## Before Writing
 
 1. Find the project root with `git rev-parse --show-toplevel`; outside a git repository, use the working directory.
 2. Read `CLAUDE.md` and `AGENTS.md` in the root, when present, and follow them: the project's goals, scope, terminology, and notation shape what goes into the report and how it is written. If they give instructions about the report, those take precedence over this skill.
 3. Read the existing `report.tex` before editing it: in full, or its section structure plus the sections concerned when it is long.
+4. Look for saved chats of this project (from the `chat` skill) in `~/chats`: the `*.org` and `*.md` files directly in the folder whose project field (`#+project:` in Org, `project:` in the Markdown front matter) equals the basename of the project root. Read their Summaries, then only the turns relevant to the sections you are writing. When chats conflict, the later turn or chat wins. Use them as source material under the same rule as the session: record only what was settled there, and do not cite or mention the chats in `report.tex`. If `~/chats` does not exist, skip this step.
 
 ## When to Update
 
@@ -22,12 +23,14 @@ disable-model-invocation: false
 
 ## What to Write
 
-- Organize by topic, not by date: one section per problem or topic. Extend or revise an existing section instead of adding a near-duplicate.
-- The report is edited in place: when a later discussion corrects or refines earlier content, rewrite that content so the document stays correct and coherent. Git keeps the previous versions.
+- Organize the report as a research log: each top-level section records a particular working session. Give it a descriptive topic title; use subsections for topics within that session. A later session can revisit a topic in its own dated section.
+- Immediately below every section heading (and any label), show only the session date, for example `\noindent\textit{6 October 2026}\par\medskip`, without a prefix such as "Original report date". Use a literal date in day-month-year form, not `\today`, so rebuilding does not change it. Subsections belong to their parent session and do not need repeated dates.
+- Use the original session date supplied by the user or source material; use the current session date for new work. If an imported session date is unknown, mark it with `\todo{Confirm session date}` rather than guessing. Preserve the original date when editing an existing section.
+- Record later developments in the corresponding session section and cross-reference earlier work as needed. Existing sections may still be corrected or revised in place; Git keeps their previous versions.
 - For each topic, cover what applies: the problem and why it matters; the theory (definitions, assumptions, the derivation steps that matter, results); the decision and its reasons, with the alternatives considered; where it is implemented; open questions and limitations.
 - Write a self-contained document for a reader who did not see the conversation: complete sentences, symbols defined on first use, notation consistent across the whole report (add a Notation section once the symbols pile up). Never write it as a transcript ("we discussed", "the user asked").
 - Mark gaps and unverified steps with `\todo{...}` (from `todonotes`, loaded by `basic`) instead of filling them with guesses.
-- Cite the papers or books a discussion relied on with `\cite`, keeping the entries in `references.bib` in the root (the `zotero` skill can find them in the user's library).
+- Cite the papers or books a discussion relied on with `\cite`, keeping the entries in `refs.bib` in the root (the `zotero` skill can find them in the user's library).
 
 ## Code References
 
@@ -61,13 +64,15 @@ When `report.tex` does not exist, create it from this template:
 \maketitle
 \tableofcontents
 
-\section{Overview}
-<What the project is about and what the report covers, from CLAUDE.md/AGENTS.md and the discussion.>
+\section{<Session topic>}
+\noindent\textit{<Day Month Year>}\par\medskip
 
-% One section per topic.
+<The settled theory from this working session, with subsections as needed.>
+
+% One dated section per working session.
 
 % \bibliographystyle{plain}
-% \bibliography{references}
+% \bibliography{refs}
 \end{document}
 ```
 
