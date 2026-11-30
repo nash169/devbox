@@ -53,10 +53,15 @@ add-skills() {
 }
 
 CONTAINER_IMAGE="devbox"
+CONTAINER_HOME=/home/ubuntu
 
 usage() {
   cat <<EOF
-Usage: ${COMMAND_NAME} [options] [project-path...]
+Usage: ${COMMAND_NAME} [options] [project-path[:container-path][:ro|:rw]...]
+
+Each project directory is mounted at ${CONTAINER_HOME}/<folder-name> unless a
+container path is given. A relative container path is placed under
+${CONTAINER_HOME}; an absolute one is used as given. Append :ro for read-only.
 
 Options:
   -i, --image NAME  Use a specific Docker image name
@@ -171,8 +176,6 @@ if ! docker image inspect "${CONTAINER_IMAGE}" >/dev/null 2>&1; then
     "${DATA_DIR}"
 fi
 
-CONTAINER_HOME=/home/ubuntu
-
 RUN_ARGS=(
   run
   --rm
@@ -260,6 +263,7 @@ fi
 [ "$(docker-label "${CONTAINER_IMAGE}" pi)" = true ] && \
   RUN_ARGS+=(
     -v "${PI_AGENT_HOME:-pi_agent_home}:${CONTAINER_HOME}/.pi/agent"
+    -e "PI_PACKAGES=${PI_PACKAGES-pi-subagents}"  # unset: default; empty: none
   )
 
 [ "$(docker-label "${CONTAINER_IMAGE}" opencode)" = true ] && add-skills "${CONTAINER_HOME}/.config/opencode/skills"
@@ -277,25 +281,54 @@ RUN_ARGS+=(
   -v "${WORKSPACE}:/workspace"
 )
 
-# Mount projects passed as args
-for p in "$@"; do
-  p="${p/#\~/$HOME}"
-  if [[ ! -d "$p" ]]; then
-    echo "Error: not a directory: $p" >&2
-    exit 1
+# Container paths already used by the mounts above (workspace, tool volumes,
+# fonts, zotero, chats, skills); a project may not be mounted on any of them
+MOUNT_TARGETS=()
+for ((i = 0; i < ${#RUN_ARGS[@]}; i++)); do
+  if [[ "${RUN_ARGS[i]}" == -v ]]; then
+    m="${RUN_ARGS[i+1]#*:}"
+    MOUNT_TARGETS+=( "${m%%:*}" )
+  fi
+done
+
+# Mount projects passed as args: host-path[:container-path][:ro|:rw]
+for spec in "$@"; do
+  host="${spec%%:*}"
+  target=""
+  mode=""
+  if [[ "$spec" == *:* ]]; then
+    rest="${spec#*:}"
+    case "$rest" in
+      ro|rw)     mode="$rest" ;;
+      *:ro|*:rw) mode="${rest##*:}"; target="${rest%:*}" ;;
+      *)         target="$rest" ;;
+    esac
   fi
 
-  abs="$(cd "$p" && pwd -P)"
-  name="$(basename "$abs")"
-
-  # Prevent accidental collisions (two projects with same basename)
-  if [[ " ${RUN_ARGS[*]} " == *":/workspace/${name} "* ]]; then
-    echo "Error: duplicate mount name /workspace/${name} (two paths share basename '${name}')" >&2
-    echo "Tip: rename one folder or I can modify the script to mount with unique names." >&2
+  host="${host/#\~/$HOME}"
+  if [[ ! -d "$host" ]]; then
+    echo "Error: not a directory: $host" >&2
     exit 1
   fi
+  abs="$(cd "$host" && pwd -P)"
 
-  RUN_ARGS+=(-v "${abs}:${CONTAINER_HOME}/${name}")
+  # Default target is the folder name; relative and ~ targets go under the container home
+  [[ -z "$target" ]] && target="$(basename "$abs")"
+  target="${target/#\~/$CONTAINER_HOME}"
+  [[ "$target" != /* ]] && target="${CONTAINER_HOME}/${target}"
+  while [[ "$target" == */ && "$target" != / ]]; do target="${target%/}"; done
+
+  # Prevent two mounts on the same container path
+  for t in "${MOUNT_TARGETS[@]}"; do
+    if [[ "$t" == "$target" ]]; then
+      echo "Error: container path ${target} is already mounted (from '${spec}')" >&2
+      echo "Tip: choose another container path, e.g. ${host}:<other-name>" >&2
+      exit 1
+    fi
+  done
+  MOUNT_TARGETS+=( "$target" )
+
+  RUN_ARGS+=(-v "${abs}:${target}${mode:+:${mode}}")
 done
 
 exec docker "${RUN_ARGS[@]}" "${CONTAINER_IMAGE}" bash
