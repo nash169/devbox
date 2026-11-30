@@ -97,6 +97,7 @@ ENV CODEX_INSTALL=${CODEX_INSTALL}
 
 ARG PI_INSTALL=false
 LABEL pi=$PI_INSTALL
+ENV PI_INSTALL=${PI_INSTALL}
 
 RUN cat > /usr/local/bin/docker-entrypoint.sh <<'EOF'
 #!/usr/bin/env bash
@@ -105,6 +106,23 @@ set -e
 # OAuth callback helper (host localhost:1455 -> container :1455 -> loopback :1455)
 if [ "${OPENCODE_INSTALL}" = "true" ] || [ "${CODEX_INSTALL}" = "true" ]; then
   socat TCP-LISTEN:1456,fork,reuseaddr TCP:127.0.0.1:1455 &
+fi
+
+# pi packages (PI_PACKAGES from the devbox config): install those not yet
+# in ~/.pi/agent/settings.json. The packages and that file live in the
+# persistent ~/.pi/agent volume, so each is installed once, on the first
+# start (a failed install is retried on the next one). A bare name is an
+# npm package; git:, https:, npm: sources and paths are passed as they are.
+if [ "${PI_INSTALL}" = "true" ]; then
+  for pkg in ${PI_PACKAGES-}; do
+    case "$pkg" in
+      *:* | .* | /* | "~"*) ;;
+      *) pkg="npm:${pkg}" ;;
+    esac
+    grep -qF "\"${pkg}\"" "$HOME/.pi/agent/settings.json" 2>/dev/null ||
+      pi install "$pkg" ||
+      echo "devbox: could not install pi package ${pkg}, retrying on next start" >&2
+  done
 fi
 
 exec "$@"
