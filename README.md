@@ -7,6 +7,7 @@ Devbox builds and runs a disposable Docker development container with optional t
 - `Docker`
 - `whiptail`, used by the first-run installer prompt
 - `uuidgen`, used to generate container names
+- [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/), only for the `cuda` choice (the container runs with `--gpus all`)
 
 ## Install
 
@@ -24,6 +25,7 @@ This creates:
 - `~/.config/devbox/.env`
 
 The installer does not overwrite an existing config file.
+Settings added to `.env` in later versions are therefore missing from an existing `~/.config/devbox/.env`; copy them over by hand.
 It replaces the installed skills and prompts with the ones in `aitools/`, so re-run it after editing a skill.
 
 You can override the install locations with:
@@ -34,12 +36,48 @@ You can override the install locations with:
 - `DEVBOX_CONFIG_DIR`
 - `DEVBOX_CONFIG`
 
+### Install Choices
+
+`./install` does not build the Docker image.
+The image is built the first time you run `devbox` with a new image name (see [Usage](#usage)), where you can choose any combination of:
+
+- `cuda`: NVIDIA CUDA support
+- `uv`: Python package and virtual environment tooling
+- `opencode`: opencode CLI
+- `claude-code`: Claude Code CLI
+- `codex`: OpenAI Codex CLI
+- `pi`: pi.dev coding agent harness
+- `neovim`: Neovim plus common plugin/runtime dependencies
+- `emacs`: Emacs editor (terminal build, `emacs-nox`)
+- `latex`: full LaTeX installation
+
+If you select CUDA, the Docker base image is `nvidia/cuda:${CUDA_TAG}`.
+To choose the CUDA image, set `CUDA_TAG` to a full tag of [nvidia/cuda](https://hub.docker.com/r/nvidia/cuda/tags) in `~/.config/devbox/.env` before building.
+The default is `13.4.3-cudnn-devel-ubuntu26.04`.
+
+> [!WARNING]
+> **Auth callback port.** When opencode or Codex is installed, the script maps an auth callback port from the host to the container.
+> It starts at `127.0.0.1:1455` and increments if that port is already used by another sandbox container.
+> The login flows always redirect the browser to `localhost:1455`, so a browser login completes only in the container that holds host port 1455; in other containers, use a device-code login or log in in that container first (credentials persist in the tool's volume).
+> The port is not mapped for pi: in a pi-only image, use a headless login method (for example, device-code login for OpenAI Codex).
+
+#### Pi Packages
+
+When pi is installed, the container runs `pi install` on start for each [pi package](https://pi.dev/packages) in `PI_PACKAGES` (space-separated) that `~/.pi/agent/settings.json` does not list yet.
+A bare name is an npm package (`pi-subagents` is installed as `npm:pi-subagents`); other pi sources such as `git:github.com/user/repo` are used as written.
+The default is `pi-subagents`, which adds subagents to pi.
+Set `PI_PACKAGES=` (empty) to install none.
+
+Packages are installed into the persistent `~/.pi/agent` volume, so each is downloaded once, on the first start, and kept across containers and image rebuilds.
+Update them inside the container with `pi update --extensions`.
+To uninstall one, remove it from `PI_PACKAGES` too; otherwise it is installed again on the next start.
+
 ## Usage
 
-Run the sandbox with one or more project directories:
+Run the sandbox with zero or more project directories, each optionally followed by its container path (see [Mount Layout](#mount-layout)):
 
 ```sh
-devbox <path/to/folder/1> <path/to/folder/2> ...
+devbox [<path/to/folder>[:<container-path>][:ro] ...]
 ```
 
 The first time you run an image name, the script opens an interactive prompt where you choose which tools to install.
@@ -59,35 +97,29 @@ Show help:
 devbox --help
 ```
 
-## Install Choices
-
-On first run for a new image, you can choose any combination of:
-
-- `cuda`: NVIDIA CUDA support
-- `uv`: Python package and virtual environment tooling
-- `opencode`: opencode CLI
-- `claude-code`: Claude Code CLI
-- `codex`: OpenAI Codex CLI
-- `pi`: pi.dev coding agent harness
-- `neovim`: Neovim plus common plugin/runtime dependencies
-- `emacs`: Emacs editor (terminal build, `emacs-nox`)
-- `latex`: full LaTeX installation
-
-If you select CUDA, you can specify the release version by setting the env var `CUDA_TAG` in `~/.config/devbox/.env` before building.
-The Docker base image is built as `nvidia/cuda:${CUDA_TAG}-devel-ubuntu24.04`.
-
-## Mount Layout
+### Mount Layout
 
 - The container starts in `/workspace`.
 - `WORKSPACE` from the config file is mounted at `/workspace`.
 - If `WORKSPACE` is empty, the script creates a temporary host directory under `/tmp/devbox_workspace-*` and mounts it at `/workspace`.
-- Each project path passed on the command line is mounted at `/home/ubuntu/<folder-name>`.
-- Project paths must be directories.
-- Two project paths with the same folder name are rejected to avoid mount collisions.
+- Each project path passed on the command line is mounted at `/home/ubuntu/<folder-name>` by default.
+- To choose the mount point, write `host-path:container-path`, as with `docker -v`:
+  - an absolute container path is used as given;
+  - a relative or `~/` container path is placed under `/home/ubuntu`;
+  - append `:ro` to mount read-only (also without a container path: `host-path:ro`).
+- Project paths must be directories, and host paths cannot contain `:`.
+- A project whose container path is already used by another mount (another project, `/workspace`, or one of the [persistent volumes](#persistent-volumes) such as `~/chats` or `~/zotero`) is rejected.
+
+```sh
+devbox ~/neuromanifold-prior                   # /home/ubuntu/neuromanifold-prior
+devbox ~/neuromanifold-prior:/workspace/nmp    # /workspace/nmp
+devbox ~/data/big:data                         # /home/ubuntu/data
+devbox ~/data/big:/data:ro                     # /data, read-only
+```
 
 ## Persistent Volumes
 
-Persistent paths are mounted only when the matching tool is installed in the image.
+Tool paths are mounted only when the matching tool is installed in the image; `fonts`, `zotero`, and `chats` are mounted for every image.
 The config file controls the host path or Docker volume name used for each mount.
 If a value is empty, Docker creates or reuses the default named volume from the script.
 
@@ -159,7 +191,12 @@ Mounted for every image, regardless of the tools installed.
 Set `CHATS_DIR` to a host directory to keep the transcripts there; otherwise the named volume `chats_dir` is used.
 Used by the `chat` skill.
 
-## LLM Skills
+## AI Tools
+
+`aitools/` holds the skills mounted into the LLM tools in the container and the prompts for LLM chats outside it.
+This section also compares the models available to them.
+
+### Skills
 
 Each folder in `aitools/skills/` containing a `SKILL.md` is mounted read-only into the skills directory of every installed harness:
 
@@ -180,22 +217,23 @@ Available skills:
 - `chat`: on `/chat`, save the session as an Org or Markdown transcript in the chats directory
 - `report`: keep `report.tex` in the project root, a LaTeX record of the theory discussed and where it is implemented in the code
 
-## Prompts
+### Prompts
 
 `aitools/prompts/` holds prompts to paste into LLM chats outside the sandbox; they are installed with the skills but not mounted.
 
 - `chat-export.md`: export a browser chat (ChatGPT, Claude, Gemini, ...) as an Org or Markdown file with the same structure as the `chat` skill
 
-## Auth Callback Port
+### Model Comparison
 
-When opencode or Codex is installed, the script maps an auth callback port from the host to the container.
-It starts at `127.0.0.1:1455` and increments if that port is already used by another sandbox container.
+Current OpenAI Codex and Claude models by tier, on 26 November 2026.
 
-## Sources
+| Tier | OpenAI Codex | $ in/out | Context | Claude | $ in/out | Context |
+|---|---|---|---|---|---|---|
+| Top | `gpt-6.2-astra` | 8 / 40 | 272k | `claude-fable-5-2` | 8 / 40 | 1M |
+| Strong | — | | | `claude-opus-5-5` | 4 / 20 | 1M |
+| Mid | `gpt-6.2-sol` | 2 / 10 | 500k | `claude-sonnet-5-5` | 2 / 10 | 1M |
+| Cheaper | `gpt-6.1-terra` | 1 / 5 | 500k | — | | |
+| Cheapest | `gpt-6-luna` | 0.1 / 0.5 | 272k | `claude-haiku-5-5` | 0.1 / 0.5 | 1M |
 
-- To check available options for the `opencode.json` see [config.json](https://opencode.ai/config.json)
-- In case you want to implement something like the `llm-wiki` idea, run `code-sanbox` specifying the path to your wiki folder. copy the generic [guidelines](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) into the llm prompt followed by something like:
-
-  ```
-  You are now my LLM WiKi agent. Implement this idea. Create the CLAUDE.md schema file with full rules, set up index.md and log.md, define folder conventions. From now on, every interaction follows the schema.
-  ```
+- **$ in/out**: API list price in US dollars per million input tokens / per million output tokens. Input is everything sent to the model each turn (system prompt, conversation, files, tool results); output is everything it generates, including reasoning, so higher thinking levels cost more output. A token is roughly ¾ of an English word.
+- **Context**: the maximum number of input tokens per request.
