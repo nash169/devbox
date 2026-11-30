@@ -34,13 +34,15 @@ disable-model-invocation: false
 
 ## Code References
 
-Reference the code where a piece of theory was implemented with `\coderef{<path>}{<symbol>}{<commit>}`, defined in the preamble:
+Keep the report focused on theory. Do not include source-code snippets, executable examples, shell commands, or API-usage walkthroughs. Explain methods with prose and mathematics. Refer to code only when the location helps connect relevant theory to its implementation, and keep those references brief.
+
+Use `\coderef{<path>}{<symbol>}{<commit>}`, defined in the preamble, for these references:
 
 - `<path>`: relative to the project root, e.g. `src/filters/kalman.py`.
 - `<symbol>`: the function, class, or method, e.g. `KalmanFilter.update`.
 - `<commit>`: the short hash of the commit that implemented it, from `git log -n 1 --format=%h -- <path>` once it is committed. If it is not committed yet, write `uncommitted` and fill in the hash at a later update.
 
-Place the reference where the theory meets the code, e.g. "The update step (\cref{eq:kalman-update}) is implemented in \coderef{src/filters/kalman.py}{KalmanFilter.update}{a1b2c3d}." When the algorithm itself is the result, also write it out with `algorithm2e` (`\usepackage{algorithms}`). On every update, check that the paths and symbols referenced by the sections you touch still exist; fix references to moved or renamed code.
+Place the reference where the theory meets the code, e.g. "The update step (\cref{eq:kalman-update}) is implemented in \coderef{src/filters/kalman.py}{KalmanFilter.update}{a1b2c3d}." When the algorithm itself is a theoretical result, describe its mathematical steps in prose, equations, or mathematical pseudocode with `algorithm2e` (`\usepackage{algorithms}`), without programming-language or API details. On every update, check that the paths and symbols referenced by the sections you touch still exist; fix references to moved or renamed code.
 
 ## New Report
 
