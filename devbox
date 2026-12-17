@@ -235,7 +235,9 @@ while docker-port-busy "$HOST" "$AUTH_PORT"; do
     AUTH_PORT=$((AUTH_PORT+1))
 done
 
-if [ "$(docker-label "${CONTAINER_IMAGE}" opencode)" = true ] || [ "$(docker-label "${CONTAINER_IMAGE}" codex)" = true ]; then
+if [ "$(docker-label "${CONTAINER_IMAGE}" opencode)" = true ] ||
+   [ "$(docker-label "${CONTAINER_IMAGE}" codex)" = true ] ||
+   [ "$(docker-label "${CONTAINER_IMAGE}" pi)" = true ]; then
   RUN_ARGS+=(
     -p "${HOST}:${AUTH_PORT}:1456"
   )
@@ -260,11 +262,17 @@ fi
     -v "${CODEX_HOME:-codex_home}:${CONTAINER_HOME}/.codex"
   )
 
-[ "$(docker-label "${CONTAINER_IMAGE}" pi)" = true ] && \
+if [ "$(docker-label "${CONTAINER_IMAGE}" pi)" = true ]; then
   RUN_ARGS+=(
     -v "${PI_AGENT_HOME:-pi_agent_home}:${CONTAINER_HOME}/.pi/agent"
     -e "PI_PACKAGES=${PI_PACKAGES-pi-subagents}"  # unset: default; empty: none
   )
+  if docker-port-busy "$HOST" 53692; then
+    echo "devbox: another container holds port 53692; use Anthropic copy-code login in Pi." >&2
+  else
+    RUN_ARGS+=( -p "${HOST}:53692:53693" )
+  fi
+fi
 
 [ "$(docker-label "${CONTAINER_IMAGE}" opencode)" = true ] && add-skills "${CONTAINER_HOME}/.config/opencode/skills"
 [ "$(docker-label "${CONTAINER_IMAGE}" claudecode)" = true ] && add-skills "${CONTAINER_HOME}/.claude/skills"

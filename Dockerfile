@@ -103,9 +103,14 @@ RUN cat > /usr/local/bin/docker-entrypoint.sh <<'EOF'
 #!/usr/bin/env bash
 set -e
 
-# OAuth callback helper (host localhost:1455 -> container :1455 -> loopback :1455)
-if [ "${OPENCODE_INSTALL}" = "true" ] || [ "${CODEX_INSTALL}" = "true" ]; then
+# Codex browser callback: host localhost:1455 -> container :1456 -> loopback :1455
+if [ "${OPENCODE_INSTALL}" = "true" ] || [ "${CODEX_INSTALL}" = "true" ] || [ "${PI_INSTALL}" = "true" ]; then
   socat TCP-LISTEN:1456,fork,reuseaddr TCP:127.0.0.1:1455 &
+fi
+
+# Pi Anthropic browser callback: host localhost:53692 -> container :53693 -> loopback :53692
+if [ "${PI_INSTALL}" = "true" ]; then
+  socat TCP-LISTEN:53693,fork,reuseaddr TCP:127.0.0.1:53692 &
 fi
 
 # pi packages (PI_PACKAGES from the devbox config): install those not yet

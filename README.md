@@ -56,10 +56,10 @@ To choose the CUDA image, set `CUDA_TAG` to a full tag of [nvidia/cuda](https://
 The default is `13.4.3-cudnn-devel-ubuntu26.04`.
 
 > [!WARNING]
-> **Auth callback port.** When opencode or Codex is installed, the script maps an auth callback port from the host to the container.
-> It starts at `127.0.0.1:1455` and increments if that port is already used by another sandbox container.
-> The login flows always redirect the browser to `localhost:1455`, so a browser login completes only in the container that holds host port 1455; in other containers, use a device-code login or log in in that container first (credentials persist in the tool's volume).
-> The port is not mapped for pi: in a pi-only image, use a headless login method (for example, device-code login for OpenAI Codex).
+> **OpenAI Codex browser login.** When opencode, Codex, or Pi is installed, devbox publishes the callback on `127.0.0.1:1455`, or the next port if another sandbox holds it.
+> The browser still redirects to `localhost:1455`, so only the container holding host port `1455` receives the automatic callback. In other containers, use device-code login instead.
+>
+> **Pi Anthropic browser login.** Pi images also forward `127.0.0.1:53692` for Anthropic’s browser callback. If another devbox already holds that port, the new container skips the mapping; choose **Copy code login (headless)** in Pi instead. Token refresh does not use a callback port.
 
 #### Pi Packages
 
